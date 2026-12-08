@@ -3,13 +3,14 @@ import { BASE_API_ROOT } from './constants';
 import { safeFetchJSON, parseVerseRange, tokenizeText } from './utils';
 import { modes, matchSpokenWords } from './modes';
 import { useSpeechRecognition } from './useSpeechRecognition';
+import { ModeMenu } from './ModeMenu';
 
 function App() {
   const [screen, setScreen] = useState("setup");
   const [activeMode, setActiveMode] = useState(null);
 
   const [version, setVersion] = useState("esv");
-  const [book, setBook] = useState("john");
+  const [book, setBook] = useState("John");
   const [chapter, setChapter] = useState("3");
   const [verseInput, setVerseInput] = useState("16");
 
@@ -110,6 +111,11 @@ function App() {
     stopListeningRef.current = stopListening;
   }, [stopListening]);
 
+  const bookRef = useRef(book);
+  useEffect(() => {
+    bookRef.current = book;
+  }, [book]);
+
   // Fetch books dynamically based on version
   useEffect(() => {
     let active = true;
@@ -120,12 +126,18 @@ function App() {
         if (!active) return;
         setBooksData(data);
         if (data && data.length > 0) {
-          // Update the book if the current one doesn't exist in the new version
-          setBook(prevBook => {
-            const exists = data.some(b => b.name.toLowerCase() === prevBook.toLowerCase());
-            return exists ? prevBook : data[0].name;
-          });
-          setChapter("1");
+          const currentBook = bookRef.current;
+          const matched = data.find(b => b.name.toLowerCase() === currentBook.toLowerCase());
+          if (matched) {
+            setBook(matched.name);
+            setChapter(prevCh => {
+              const num = parseInt(prevCh, 10);
+              return num >= 1 && num <= matched.chapters ? String(num) : "1";
+            });
+          } else {
+            setBook(data[0].name);
+            setChapter("1");
+          }
         }
       })
       .catch(() => { if (active) setBooksData(null); });
@@ -697,26 +709,7 @@ function App() {
 
         {/* Menu State */}
         {!activeMode && (
-          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 w-full">
-            {menuModes.map(m => (
-              <button
-                key={m.id}
-                onClick={() => startMode(m.id)}
-                disabled={m.disabled}
-                title={m.disabled ? "Load multiple verses (e.g. 1-4) to play Verse Scramble" : m.label}
-                className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 px-1 transition-all
-                  ${m.disabled
-                    ? 'text-slate-300 cursor-not-allowed'
-                    : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50 active:scale-95'}`}
-              >
-                <i className={`fa-solid ${m.icon} text-lg mb-0.5`}></i>
-                <span className="text-[10px] font-bold uppercase tracking-wider leading-none">{m.label}</span>
-                {m.disabled && (
-                  <span className="text-[9px] text-slate-300 leading-none mt-0.5">2+ v.</span>
-                )}
-              </button>
-            ))}
-          </div>
+          <ModeMenu modes={menuModes} onSelect={startMode} />
         )}
 
         {/* Activity Completed State */}
