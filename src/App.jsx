@@ -1,20 +1,35 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { BASE_API_ROOT } from './constants';
-import { safeFetchJSON, parseVerseRange, tokenizeText } from './utils';
+import { tokenizeText } from './utils';
 import { modes, matchSpokenWords } from './modes';
 import { useSpeechRecognition } from './useSpeechRecognition';
 import { ModeMenu } from './ModeMenu';
+import { BibleReader } from './BibleReader';
+import { BiblePicker } from './BiblePicker';
+import {
+  fetchBooks,
+  fetchChapter,
+  loadCachedPassage,
+  saveCachedPassage,
+  formatVerseSelection
+} from './bibleService';
 
 function App() {
-  const [screen, setScreen] = useState("setup");
+  const [initialPassage] = useState(() => loadCachedPassage());
+
+  // Screens: "read" (main Bible reader), "picker" (book/chapter/verse selector), "memorize"
+  const [screen, setScreen] = useState("read");
   const [activeMode, setActiveMode] = useState(null);
 
-  const [version, setVersion] = useState("esv");
-  const [book, setBook] = useState("John");
-  const [chapter, setChapter] = useState("3");
-  const [verseInput, setVerseInput] = useState("16");
+  const [version, setVersion] = useState(initialPassage.version);
+  const [bookIndex, setBookIndex] = useState(initialPassage.bookIndex);
+  const [chapter, setChapter] = useState(initialPassage.chapter);
+  const [focusVerse, setFocusVerse] = useState(initialPassage.verse);
+  const [focusNonce, setFocusNonce] = useState(0);
+  const [retryNonce, setRetryNonce] = useState(0);
 
-  const [booksData, setBooksData] = useState(null);
+  const [booksByVersion, setBooksByVersion] = useState({});
+  const [loadedChapter, setLoadedChapter] = useState({ key: null, verses: [], error: null });
+
   const [versesData, setVersesData] = useState([]);
   const [currentVerseIndex, setCurrentVerseIndex] = useState(0);
 
@@ -26,8 +41,61 @@ function App() {
   // Track mistakes per word for the heatmap color coding
   const [wordMistakes, setWordMistakes] = useState({});
 
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const booksData = booksByVersion[version] || null;
+  const currentBookObj = useMemo(
+    () => booksData?.find(b => b.index === bookIndex) || null,
+    [booksData, bookIndex]
+  );
+  const bookName = currentBookObj ? currentBookObj.name : '';
+
+  const chapterKey = `${version}:${bookIndex}:${chapter}:${retryNonce}`;
+  const chapterLoading = loadedChapter.key !== chapterKey;
+  const chapterVerses = chapterLoading ? [] : loadedChapter.verses;
+  const chapterError = chapterLoading ? null : loadedChapter.error;
+
+  // Persist latest opened passage in localStorage
+  useEffect(() => {
+    saveCachedPassage({ version, bookIndex, chapter, verse: focusVerse });
+  }, [version, bookIndex, chapter, focusVerse]);
+
+  // Fetch books list for the active translation
+  useEffect(() => {
+    let active = true;
+    fetchBooks(version)
+      .then(data => {
+        if (!active) return;
+        setBooksByVersion(prev => ({ ...prev, [version]: data }));
+      })
+      .catch(() => {
+        // Handled by chapter error or retry
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [version]);
+
+  // Fetch current chapter verses for the Bible Reader
+  useEffect(() => {
+    let active = true;
+    fetchChapter(version, bookIndex, chapter)
+      .then(data => {
+        if (!active) return;
+        setLoadedChapter({ key: chapterKey, verses: data.verses, error: null });
+      })
+      .catch(err => {
+        if (!active) return;
+        setLoadedChapter({
+          key: chapterKey,
+          verses: [],
+          error: err.message || 'Could not load chapter.'
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [version, bookIndex, chapter, chapterKey]);
 
   // Keep synchronous ref for real-time speech recognition callbacks
   const speakSessionRef = useRef({
@@ -111,82 +179,67 @@ function App() {
     stopListeningRef.current = stopListening;
   }, [stopListening]);
 
-  const bookRef = useRef(book);
-  useEffect(() => {
-    bookRef.current = book;
-  }, [book]);
+  // Bible navigation helpers
+  const hasPrevChapter = bookIndex > 1 || chapter > 1;
+  const hasNextChapter = currentBookObj
+    ? (chapter < currentBookObj.chapters || bookIndex < 66)
+    : bookIndex < 66;
 
-  // Fetch books dynamically based on version
-  useEffect(() => {
-    let active = true;
-    const url = `${BASE_API_ROOT}/${version.toLowerCase()}/books.json`;
-    fetch(url)
-      .then(res => res.ok ? res.json() : null)
-      .then(data => {
-        if (!active) return;
-        setBooksData(data);
-        if (data && data.length > 0) {
-          const currentBook = bookRef.current;
-          const matched = data.find(b => b.name.toLowerCase() === currentBook.toLowerCase());
-          if (matched) {
-            setBook(matched.name);
-            setChapter(prevCh => {
-              const num = parseInt(prevCh, 10);
-              return num >= 1 && num <= matched.chapters ? String(num) : "1";
-            });
-          } else {
-            setBook(data[0].name);
-            setChapter("1");
-          }
-        }
-      })
-      .catch(() => { if (active) setBooksData(null); });
-
-    return () => { active = false; };
-  }, [version]);
-
-  function loadPassage(e) {
-    e.preventDefault();
-    setError(null); setLoading(true);
-
-    // Route using the numeric index instead of the string name
-    let bookPath = book.toLowerCase();
-    if (booksData) {
-      const matchedBook = booksData.find(b => b.name.toLowerCase() === book.toLowerCase());
-      if (matchedBook && matchedBook.index) {
-        bookPath = matchedBook.index;
+  function handlePrevChapter() {
+    if (chapter > 1) {
+      setChapter(chapter - 1);
+      setFocusVerse(1);
+      setFocusNonce(n => n + 1);
+    } else if (bookIndex > 1 && booksData) {
+      const prevBook = booksData.find(b => b.index === bookIndex - 1);
+      if (prevBook) {
+        setBookIndex(prevBook.index);
+        setChapter(prevBook.chapters);
+        setFocusVerse(1);
+        setFocusNonce(n => n + 1);
       }
     }
+  }
 
-    const url = `${BASE_API_ROOT}/${version.toLowerCase()}/${bookPath}/${chapter}.json`;
+  function handleNextChapter() {
+    if (currentBookObj && chapter < currentBookObj.chapters) {
+      setChapter(chapter + 1);
+      setFocusVerse(1);
+      setFocusNonce(n => n + 1);
+    } else if (bookIndex < 66) {
+      setBookIndex(bookIndex + 1);
+      setChapter(1);
+      setFocusVerse(1);
+      setFocusNonce(n => n + 1);
+    }
+  }
 
-    safeFetchJSON(url)
-      .then(data => {
-        const maxVerse = Math.max(...Object.keys(data).map(Number));
-        const range = parseVerseRange(verseInput, maxVerse);
-        if (!range) throw new Error(`Invalid verse range. Max verse is ${maxVerse}.`);
+  function handlePickerSelect({ bookIndex: nextBookIdx, chapter: nextChapter, verse: nextVerse }) {
+    setBookIndex(nextBookIdx);
+    setChapter(nextChapter);
+    setFocusVerse(nextVerse);
+    setFocusNonce(n => n + 1);
+    setScreen("read");
+  }
 
-        const parsedVerses = [];
-        for (let i = range.start; i <= range.end; i++) {
-          if (!data[i]) throw new Error("Verse not found: " + i);
-          parsedVerses.push({
-            verseNum: i,
-            tokens: tokenizeText(data[i].trim())
-          });
-        }
+  function handleStartMemorizeFromReader(selectedVerses) {
+    if (!selectedVerses || selectedVerses.length === 0) return;
 
-        stopListening();
-        resetTranscript();
-        setVersesData(parsedVerses);
-        setCurrentVerseIndex(0);
-        setActiveMode(null);
-        setModeState(null);
-        setWordMistakes({});
-        setWrongItemId(null);
-        setScreen("memorize");
-      })
-      .catch(err => setError(err.message))
-      .finally(() => setLoading(false));
+    const parsedVerses = selectedVerses.map(v => ({
+      verseNum: v.verseNum,
+      tokens: tokenizeText(v.text)
+    }));
+
+    stopListening();
+    resetTranscript();
+    setFocusVerse(parsedVerses[0].verseNum);
+    setVersesData(parsedVerses);
+    setCurrentVerseIndex(0);
+    setActiveMode(null);
+    setModeState(null);
+    setWordMistakes({});
+    setWrongItemId(null);
+    setScreen("memorize");
   }
 
   function startMode(newMode) {
@@ -215,7 +268,7 @@ function App() {
     setFeedbackStatus(null);
     setFeedbackTargetId(null);
     setWrongItemId(null);
-    setWordMistakes({}); // Reset mistakes on new mode
+    setWordMistakes({});
   }
 
   function handleVerseChange(newIndex) {
@@ -238,7 +291,7 @@ function App() {
         setFeedbackStatus(null);
         setFeedbackTargetId(null);
         setWrongItemId(null);
-        setWordMistakes({}); // Reset mistakes on verse change
+        setWordMistakes({});
       }
     }
   }
@@ -278,16 +331,13 @@ function App() {
     // Feedback and Mistake Tracking Logic
     if (activeMode === 'pick' || activeMode === 'type') {
       if (newState.index > oldIndex) {
-        // Correct guess
         setFeedbackTargetId(expectedId);
         setFeedbackStatus('correct');
         setTimeout(() => setFeedbackStatus(null), 250);
       } else if (payload) {
-        // Incorrect guess
         setFeedbackTargetId(expectedId);
         setFeedbackStatus('incorrect');
 
-        // Increment mistake counter for the target word
         setWordMistakes(prev => ({
           ...prev,
           [expectedId]: (prev[expectedId] || 0) + 1
@@ -345,93 +395,60 @@ function App() {
     setWordMistakes({});
   }
 
-  function goBackToSetup() {
+  function goBackToReader() {
     stopListening();
     resetTranscript();
-    setScreen("setup");
+    setScreen("read");
     setActiveMode(null);
     setModeState(null);
     setWrongItemId(null);
+    setFocusNonce(n => n + 1);
   }
 
-  /* --- Derived Data for Form --- */
-  let maxChapters = null;
-  if (booksData) {
-    const matchedBook = booksData.find(b => b.name.toLowerCase() === book.toLowerCase());
-    if (matchedBook) maxChapters = matchedBook.chapters;
-  }
-
-  /* --- Setup Screen --- */
-  if (screen === "setup") {
+  /* --- Bible Picker Screen --- */
+  if (screen === "picker") {
     return (
-      <div className="flex items-center justify-center min-h-[100dvh] p-4 animate-fade-in bg-slate-50">
-        <div className="bg-white p-6 md:p-8 rounded-2xl shadow-lg max-w-sm w-full space-y-6 border border-slate-100">
-          <div className="text-center space-y-2">
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Memorize</h1>
-            <p className="text-slate-500 text-sm">Load scripture to begin</p>
-          </div>
+      <BiblePicker
+        books={booksData}
+        version={version}
+        onVersionChange={setVersion}
+        currentBookIndex={bookIndex}
+        currentChapter={chapter}
+        currentVerse={focusVerse}
+        onSelect={handlePickerSelect}
+        onClose={() => setScreen("read")}
+      />
+    );
+  }
 
-          <form onSubmit={loadPassage} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col">
-                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1">Version</label>
-                <select
-                  className="w-full border border-slate-200 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm bg-slate-50 focus:bg-white transition-all uppercase"
-                  value={version}
-                  onChange={e => setVersion(e.target.value)}
-                >
-                  <option value="esv">ESV</option>
-                  <option value="rvr1960">RVR1960</option>
-                </select>
-              </div>
-              <div className="flex flex-col">
-                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1">Book</label>
-                {booksData && booksData.length > 0 ? (
-                  <select className="w-full border border-slate-200 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm bg-slate-50 focus:bg-white transition-all capitalize" value={book} onChange={e => { setBook(e.target.value); setChapter("1"); }}>
-                    {booksData.map(b => (
-                      <option key={b.name} value={b.name}>{b.name}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <input required className="w-full border border-slate-200 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm bg-slate-50 focus:bg-white transition-all" value={book} onChange={e => { setBook(e.target.value); setChapter("1"); }} />
-                )}
-              </div>
-              <div className="flex flex-col">
-                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1">Chapter</label>
-                {maxChapters ? (
-                  <select className="w-full border border-slate-200 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm bg-slate-50 focus:bg-white transition-all" value={chapter} onChange={e => setChapter(e.target.value)}>
-                    {Array.from({ length: maxChapters }, (_, i) => (
-                      <option key={i + 1} value={i + 1}>{i + 1}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <input required type="number" min="1" className="w-full border border-slate-200 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm bg-slate-50 focus:bg-white transition-all" value={chapter} onChange={e => setChapter(e.target.value)} />
-                )}
-              </div>
-              <div className="flex flex-col">
-                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1">Verse(s)</label>
-                <input required className="w-full border border-slate-200 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm bg-slate-50 focus:bg-white transition-all" value={verseInput} onChange={e => setVerseInput(e.target.value)} placeholder="e.g. 1-3" />
-              </div>
-            </div>
-
-            {error && (
-              <div className="bg-red-50 text-red-600 p-3 rounded-lg text-xs font-medium flex items-center gap-2">
-                <i className="fa-solid fa-circle-exclamation"></i> {error}
-              </div>
-            )}
-
-            <button type="submit" disabled={loading} className="w-full bg-slate-800 hover:bg-slate-700 disabled:bg-slate-300 text-white font-semibold py-3 rounded-xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 mt-4 text-sm">
-              {loading ? <i className="fa-solid fa-spinner fa-spin"></i> : <i className="fa-solid fa-arrow-right"></i>}
-              {loading ? "Loading..." : "Start Learning"}
-            </button>
-          </form>
-        </div>
-      </div>
+  /* --- Bible Reader Screen (Main Screen) --- */
+  if (screen === "read") {
+    return (
+      <BibleReader
+        version={version}
+        onVersionChange={setVersion}
+        bookName={bookName}
+        bookIndex={bookIndex}
+        chapter={chapter}
+        verses={chapterVerses}
+        loading={chapterLoading}
+        error={chapterError}
+        onRetry={() => setRetryNonce(n => n + 1)}
+        focusVerse={focusVerse}
+        focusNonce={focusNonce}
+        hasPrevChapter={hasPrevChapter}
+        hasNextChapter={hasNextChapter}
+        onPrevChapter={handlePrevChapter}
+        onNextChapter={handleNextChapter}
+        onOpenPicker={() => setScreen("picker")}
+        onMemorize={handleStartMemorizeFromReader}
+      />
     );
   }
 
   /* --- Memorize Screen --- */
   const totalWords = activeTokens.filter(t => t.type === "word").length;
+  const memorizeVerseLabel = formatVerseSelection(versesData.map(v => v.verseNum));
 
   const progress = (activeMode && modeState) ? modes[activeMode].getProgress(modeState, totalWords) : 0;
   const isDone = (activeMode && modeState)
@@ -544,7 +561,7 @@ function App() {
       }
 
       // Revealed word coloring based on mistake heatmap
-      let revealedColor = "text-slate-800"; // 0 mistakes
+      let revealedColor = "text-slate-800";
       if (wordMistakes[token.id]) {
         const mistakes = wordMistakes[token.id];
         if (mistakes === 1) revealedColor = "text-orange-400";
@@ -648,16 +665,17 @@ function App() {
             <i className="fa-solid fa-chevron-left"></i> Menu
           </button>
         ) : (
-          <button onClick={goBackToSetup} className="text-slate-400 hover:text-slate-800 font-semibold text-sm flex items-center gap-2 px-2 py-1 transition-colors">
-            <i className="fa-solid fa-chevron-left"></i> Setup
+          <button onClick={goBackToReader} className="text-slate-400 hover:text-slate-800 font-semibold text-sm flex items-center gap-2 px-2 py-1 transition-colors">
+            <i className="fa-solid fa-chevron-left"></i> Read
           </button>
         )}
 
-        <div className="text-slate-600 font-bold text-sm tracking-tight capitalize">
-          {book} {chapter} <span className="text-slate-400 font-normal uppercase text-xs ml-1">{version}</span>
+        <div className="text-slate-600 font-bold text-sm tracking-tight truncate px-2">
+          {bookName} {chapter}{memorizeVerseLabel ? `:${memorizeVerseLabel}` : ''}{' '}
+          <span className="text-slate-400 font-normal uppercase text-xs ml-1">{version}</span>
         </div>
 
-        <div className="w-[60px] text-right">
+        <div className="w-[60px] text-right shrink-0">
           {activeMode && (
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {menuModes.find(m => m.id === activeMode)?.label}
