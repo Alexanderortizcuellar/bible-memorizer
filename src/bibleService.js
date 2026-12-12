@@ -4,15 +4,21 @@ const LAST_PASSAGE_CACHE_KEY = 'bible_memorizer_last_passage_v1';
 
 export const DEFAULT_PASSAGE = {
   version: 'esv',
-  bookIndex: 43, // John / S. Juan
+  bookIndex: 43, // John / S. Juan / Jean
   chapter: 3,
   verse: 16
 };
 
 export const SUPPORTED_VERSIONS = [
-  { id: 'esv', label: 'ESV' },
-  { id: 'rvr1960', label: 'RVR1960' }
+  { id: 'esv', label: 'ESV', speechLang: 'en-US', shortLang: 'EN' },
+  { id: 'rvr1960', label: 'RVR1960', speechLang: 'es-ES', shortLang: 'ES' },
+  { id: 'sg21', label: 'SG21', speechLang: 'fr-FR', shortLang: 'FR' }
 ];
+
+export function getVersionMeta(versionId) {
+  const key = (versionId || '').toLowerCase();
+  return SUPPORTED_VERSIONS.find(v => v.id === key) || SUPPORTED_VERSIONS[0];
+}
 
 const booksCache = new Map();
 const chapterCache = new Map();
@@ -47,15 +53,24 @@ export async function fetchChapter(version, bookIndex, chapter) {
   }
 
   const raw = await res.json();
+  const rawHeadings = (raw && typeof raw.headings === 'object' && raw.headings !== null)
+    ? raw.headings
+    : {};
+
   const verses = Object.entries(raw)
     .filter(([k, val]) => /^\d+$/.test(k) && typeof val === 'string')
+    .sort(([a], [b]) => Number(a) - Number(b))
     .map(([k, val]) => ({
       verseNum: parseInt(k, 10),
+      headings: Array.isArray(rawHeadings[k])
+        ? rawHeadings[k].filter(h => typeof h === 'string' && h.trim().length > 0)
+        : [],
       text: val.trim()
-    }))
-    .sort((a, b) => a.verseNum - b.verseNum);
+    }));
 
   const parsed = {
+    book: typeof raw.book === 'string' ? raw.book : '',
+    chapter: typeof raw.chapter === 'number' ? raw.chapter : chapter,
     verses,
     verseCount: verses.length,
     maxVerse: verses.length > 0 ? verses[verses.length - 1].verseNum : 0

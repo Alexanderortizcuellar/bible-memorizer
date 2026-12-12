@@ -8,6 +8,7 @@ import { BiblePicker } from './BiblePicker';
 import {
   fetchBooks,
   fetchChapter,
+  getVersionMeta,
   loadCachedPassage,
   saveCachedPassage,
   formatVerseSelection
@@ -48,15 +49,23 @@ function App() {
   );
   const bookName = currentBookObj ? currentBookObj.name : '';
 
-  const chapterKey = `${version}:${bookIndex}:${chapter}:${retryNonce}`;
-  const chapterLoading = loadedChapter.key !== chapterKey;
-  const chapterVerses = chapterLoading ? [] : loadedChapter.verses;
-  const chapterError = chapterLoading ? null : loadedChapter.error;
+  // Respect per-translation chapter counts (e.g., Joel has 4 and Malachi has 3 in sg21)
+  const effectiveChapter = currentBookObj
+    ? Math.min(chapter, currentBookObj.chapters)
+    : chapter;
+
+  const chapterKey = `${version}:${bookIndex}:${effectiveChapter}:${retryNonce}`;
+  const hasLoadResult = loadedChapter.key === chapterKey;
+  const chapterLoading = !hasLoadResult && (!currentBookObj ? loadedChapter.key !== `books-err:${version}:${retryNonce}` : true);
+  const chapterVerses = hasLoadResult ? loadedChapter.verses : [];
+  const chapterError = hasLoadResult
+    ? loadedChapter.error
+    : (loadedChapter.key === `books-err:${version}:${retryNonce}` ? loadedChapter.error : null);
 
   // Persist latest opened passage in localStorage
   useEffect(() => {
-    saveCachedPassage({ version, bookIndex, chapter, verse: focusVerse });
-  }, [version, bookIndex, chapter, focusVerse]);
+    saveCachedPassage({ version, bookIndex, chapter: effectiveChapter, verse: focusVerse });
+  }, [version, bookIndex, effectiveChapter, focusVerse]);
 
   // Fetch books list for the active translation
   useEffect(() => {
@@ -66,19 +75,25 @@ function App() {
         if (!active) return;
         setBooksByVersion(prev => ({ ...prev, [version]: data }));
       })
-      .catch(() => {
-        // Handled by chapter error or retry
+      .catch(err => {
+        if (!active) return;
+        setLoadedChapter({
+          key: `books-err:${version}:${retryNonce}`,
+          verses: [],
+          error: err.message || 'Could not load Bible books.'
+        });
       });
 
     return () => {
       active = false;
     };
-  }, [version]);
+  }, [version, retryNonce]);
 
-  // Fetch current chapter verses for the Bible Reader
+  // Fetch current chapter verses once books metadata for this version is known
   useEffect(() => {
+    if (!currentBookObj) return;
     let active = true;
-    fetchChapter(version, bookIndex, chapter)
+    fetchChapter(version, bookIndex, effectiveChapter)
       .then(data => {
         if (!active) return;
         setLoadedChapter({ key: chapterKey, verses: data.verses, error: null });
@@ -95,7 +110,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [version, bookIndex, chapter, chapterKey]);
+  }, [version, bookIndex, effectiveChapter, chapterKey, currentBookObj]);
 
   // Keep synchronous ref for real-time speech recognition callbacks
   const speakSessionRef = useRef({
@@ -124,7 +139,8 @@ function App() {
     }
   }, [activeMode, modeState, activeTokens]);
 
-  const speechLang = version.toLowerCase() === "rvr1960" ? "es-ES" : "en-US";
+  const versionMeta = getVersionMeta(version);
+  const speechLang = versionMeta.speechLang;
   const stopListeningRef = useRef(null);
 
   const handleSpokenWords = useCallback((pendingWords) => {
@@ -180,14 +196,14 @@ function App() {
   }, [stopListening]);
 
   // Bible navigation helpers
-  const hasPrevChapter = bookIndex > 1 || chapter > 1;
+  const hasPrevChapter = bookIndex > 1 || effectiveChapter > 1;
   const hasNextChapter = currentBookObj
-    ? (chapter < currentBookObj.chapters || bookIndex < 66)
+    ? (effectiveChapter < currentBookObj.chapters || bookIndex < 66)
     : bookIndex < 66;
 
   function handlePrevChapter() {
-    if (chapter > 1) {
-      setChapter(chapter - 1);
+    if (effectiveChapter > 1) {
+      setChapter(effectiveChapter - 1);
       setFocusVerse(1);
       setFocusNonce(n => n + 1);
     } else if (bookIndex > 1 && booksData) {
@@ -202,8 +218,8 @@ function App() {
   }
 
   function handleNextChapter() {
-    if (currentBookObj && chapter < currentBookObj.chapters) {
-      setChapter(chapter + 1);
+    if (currentBookObj && effectiveChapter < currentBookObj.chapters) {
+      setChapter(effectiveChapter + 1);
       setFocusVerse(1);
       setFocusNonce(n => n + 1);
     } else if (bookIndex < 66) {
@@ -413,7 +429,7 @@ function App() {
         version={version}
         onVersionChange={setVersion}
         currentBookIndex={bookIndex}
-        currentChapter={chapter}
+        currentChapter={effectiveChapter}
         currentVerse={focusVerse}
         onSelect={handlePickerSelect}
         onClose={() => setScreen("read")}
@@ -429,7 +445,7 @@ function App() {
         onVersionChange={setVersion}
         bookName={bookName}
         bookIndex={bookIndex}
-        chapter={chapter}
+        chapter={effectiveChapter}
         verses={chapterVerses}
         loading={chapterLoading}
         error={chapterError}
@@ -671,7 +687,7 @@ function App() {
         )}
 
         <div className="text-slate-600 font-bold text-sm tracking-tight truncate px-2">
-          {bookName} {chapter}{memorizeVerseLabel ? `:${memorizeVerseLabel}` : ''}{' '}
+          {bookName} {effectiveChapter}{memorizeVerseLabel ? `:${memorizeVerseLabel}` : ''}{' '}
           <span className="text-slate-400 font-normal uppercase text-xs ml-1">{version}</span>
         </div>
 
@@ -865,7 +881,7 @@ function App() {
                     <i className={`fa-solid ${isListening ? 'fa-stop' : 'fa-microphone'} ${isListening ? 'animate-pulse' : ''}`}></i>
                     {isListening ? 'Listening...' : 'Start Speaking'}
                     <span className="text-[10px] font-bold uppercase opacity-70 bg-white/15 px-1.5 py-0.5 rounded">
-                      {speechLang === 'es-ES' ? 'ES' : 'EN'}
+                      {versionMeta.shortLang}
                     </span>
                   </button>
 

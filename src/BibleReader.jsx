@@ -141,7 +141,7 @@ export function BibleReader({
               key={v.id}
               type="button"
               onClick={() => onVersionChange(v.id)}
-              className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all
+              className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all
                 ${version === v.id
                   ? 'bg-white text-slate-800 shadow-xs'
                   : 'text-slate-400 hover:text-slate-600'}`}
@@ -195,43 +195,62 @@ export function BibleReader({
 
             {/* Verses List */}
             <div className="space-y-1.5 font-serif text-lg sm:text-[21px] leading-[1.8] text-slate-700">
-              {verses.map(v => {
+              {verses.map((v, idx) => {
                 const isSelected = selectedSet.has(v.verseNum);
                 const isFocused = highlightedVerse === v.verseNum && !isSelected;
+                const hasHeadings = v.headings && v.headings.length > 0;
 
                 return (
-                  <div
-                    key={v.verseNum}
-                    ref={el => { verseRefs.current[v.verseNum] = el; }}
-                    onClick={() => toggleVerse(v.verseNum)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        toggleVerse(v.verseNum);
-                      }
-                    }}
-                    className={`rounded-xl px-2.5 py-1.5 -mx-2.5 cursor-pointer transition-all select-none
-                      ${isSelected
-                        ? 'bg-blue-50/95 ring-1 ring-blue-300/80 text-slate-900'
-                        : isFocused
-                          ? 'bg-amber-50/95 ring-1 ring-amber-300/80 text-slate-900'
-                          : 'hover:bg-white/90'}`}
-                  >
-                    <span
-                      className={`inline-flex items-center justify-center font-sans font-bold text-[11px] mr-2 align-super min-w-[1.25rem] px-1 py-0.5 rounded-md transition-colors
+                  <div key={v.verseNum}>
+                    {hasHeadings && (
+                      <div className={`${idx === 0 ? 'mt-0.5' : 'mt-6'} mb-2 space-y-1 select-none`}>
+                        {v.headings.map((heading, hIdx) => (
+                          <h2
+                            key={hIdx}
+                            className={
+                              v.headings.length > 1 && hIdx === 0
+                                ? 'font-sans text-[11px] font-bold uppercase tracking-widest text-slate-400'
+                                : 'font-sans text-sm sm:text-base font-bold text-slate-800 tracking-tight'
+                            }
+                          >
+                            {heading}
+                          </h2>
+                        ))}
+                      </div>
+                    )}
+
+                    <div
+                      ref={el => { verseRefs.current[v.verseNum] = el; }}
+                      onClick={() => toggleVerse(v.verseNum)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleVerse(v.verseNum);
+                        }
+                      }}
+                      className={`rounded-xl px-2.5 py-1.5 -mx-2.5 cursor-pointer transition-all select-none
                         ${isSelected
-                          ? 'bg-blue-600 text-white'
+                          ? 'bg-blue-50/95 ring-1 ring-blue-300/80 text-slate-900'
                           : isFocused
-                            ? 'bg-amber-400 text-white'
-                            : 'text-blue-500/90'}`}
+                            ? 'bg-amber-50/95 ring-1 ring-amber-300/80 text-slate-900'
+                            : 'hover:bg-white/90'}`}
                     >
-                      {v.verseNum}
-                    </span>
-                    <span className={isSelected ? 'underline decoration-blue-300 decoration-2 underline-offset-4' : ''}>
-                      {v.text}
-                    </span>
+                      <span
+                        className={`inline-flex items-center justify-center font-sans font-bold text-[11px] mr-2 align-super min-w-[1.25rem] px-1 py-0.5 rounded-md transition-colors
+                          ${isSelected
+                            ? 'bg-blue-600 text-white'
+                            : isFocused
+                              ? 'bg-amber-400 text-white'
+                              : 'text-blue-500/90'}`}
+                      >
+                        {v.verseNum}
+                      </span>
+                      <span className={isSelected ? 'underline decoration-blue-300 decoration-2 underline-offset-4' : ''}>
+                        {v.text}
+                      </span>
+                    </div>
                   </div>
                 );
               })}

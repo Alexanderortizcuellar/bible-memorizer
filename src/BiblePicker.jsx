@@ -27,12 +27,17 @@ export function BiblePicker({
     [books, pickedBookIndex]
   );
 
+  // Clamp chapter to the current translation's chapter count (e.g., Joel 4 / Malachi 3 in sg21)
+  const safePickedChapter = pickedBook
+    ? Math.min(pickedChapter, pickedBook.chapters)
+    : pickedChapter;
+
   // Load verse list whenever user enters the verse step
   useEffect(() => {
     if (step !== 'verse' || !pickedBook) return;
     let active = true;
 
-    fetchChapter(version, pickedBook.index, pickedChapter)
+    fetchChapter(version, pickedBook.index, safePickedChapter)
       .then(data => {
         if (!active) return;
         setVerseNumbers(data.verses.map(v => v.verseNum));
@@ -50,7 +55,7 @@ export function BiblePicker({
     return () => {
       active = false;
     };
-  }, [step, version, pickedBook, pickedChapter]);
+  }, [step, version, pickedBook, safePickedChapter]);
 
   const filteredBooks = useMemo(() => {
     if (!books) return { ot: [], nt: [] };
@@ -96,7 +101,7 @@ export function BiblePicker({
     if (!pickedBook) return;
     onSelect({
       bookIndex: pickedBook.index,
-      chapter: pickedChapter,
+      chapter: safePickedChapter,
       verse: verseNum
     });
   }
@@ -162,7 +167,7 @@ export function BiblePicker({
               : 'bg-white text-slate-600 border border-slate-200/80 hover:border-slate-300 disabled:opacity-40'}`}
         >
           <span className="opacity-60 text-[10px]">2</span>
-          <span>Ch. {pickedChapter}</span>
+          <span>Ch. {safePickedChapter}</span>
         </button>
 
         <button
@@ -197,7 +202,7 @@ export function BiblePicker({
                   type="text"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Search book (e.g. Psalms, John, Juan)..."
+                  placeholder="Search book (e.g. Psalms, Juan, Jean)..."
                   className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-9 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-400 transition-all shadow-2xs"
                 />
                 {searchQuery && (
@@ -350,7 +355,7 @@ export function BiblePicker({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-lg font-bold text-slate-800">
-                  {pickedBook.name} {pickedChapter}
+                  {pickedBook.name} {safePickedChapter}
                 </h2>
                 <p className="text-xs text-slate-400">
                   Jump to a specific verse or start from the beginning
@@ -380,7 +385,7 @@ export function BiblePicker({
                 {verseNumbers.map(vNum => {
                   const isCurrent =
                     pickedBook.index === currentBookIndex &&
-                    pickedChapter === currentChapter &&
+                    safePickedChapter === currentChapter &&
                     vNum === currentVerse;
                   return (
                     <button
