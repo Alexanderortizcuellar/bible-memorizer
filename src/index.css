@@ -1,8 +1,156 @@
 @import "tailwindcss";
 
-@theme {
+@theme inline {
   --animate-fade-in: fadeIn 0.3s ease-out forwards;
   --animate-shake: shake 0.2s ease-in-out;
+
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-reader: var(--bg-reader);
+  --color-subtle: var(--bg-subtle);
+  --color-subtle-hover: var(--bg-subtle-hover);
+  --color-line: var(--border-line);
+  --color-line-strong: var(--border-strong);
+
+  --color-ink: var(--text-primary);
+  --color-ink-body: var(--text-body);
+  --color-ink-muted: var(--text-muted);
+  --color-ink-faint: var(--text-faint);
+
+  --color-accent: var(--accent-main);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ring: var(--accent-ring);
+
+  --color-btn: var(--btn-bg);
+  --color-btn-hover: var(--btn-hover);
+  --color-btn-text: var(--btn-text);
+
+  --color-hidden-word: var(--hidden-word-bg);
+  --color-hidden-active: var(--hidden-word-active);
+
+  --color-focus-bg: var(--focus-bg);
+  --color-focus-ring: var(--focus-ring);
+  --color-focus-badge: var(--focus-badge);
+
+  --color-heading-kicker: var(--heading-kicker);
+  --color-heading-title: var(--heading-title);
+}
+
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg-page: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-reader: #f8fafc;
+  --bg-subtle: #f1f5f9;
+  --bg-subtle-hover: #e2e8f0;
+  --border-line: #f1f5f9;
+  --border-strong: #e2e8f0;
+
+  --text-primary: #1e293b;
+  --text-body: #334155;
+  --text-muted: #64748b;
+  --text-faint: #94a3b8;
+
+  --accent-main: #2563eb;
+  --accent-soft: #eff6ff;
+  --accent-ring: #93c5fd;
+
+  --btn-bg: #1e293b;
+  --btn-hover: #334155;
+  --btn-text: #ffffff;
+
+  --hidden-word-bg: #e2e8f0;
+  --hidden-word-active: #cbd5e1;
+
+  --focus-bg: #fffbeb;
+  --focus-ring: #fcd34d;
+  --focus-badge: #f59e0b;
+
+  --heading-kicker: #94a3b8;
+  --heading-title: #1e293b;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-page: #070b14;
+  --bg-surface: #111827;
+  --bg-reader: #0c1220;
+  --bg-subtle: #1e293b;
+  --bg-subtle-hover: #293548;
+  --border-line: #1f2937;
+  --border-strong: #334155;
+
+  --text-primary: #f1f5f9;
+  --text-body: #dbe4f0;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+
+  --accent-main: #60a5fa;
+  --accent-soft: #172554;
+  --accent-ring: #3b82f6;
+
+  --btn-bg: #3b82f6;
+  --btn-hover: #2563eb;
+  --btn-text: #ffffff;
+
+  --hidden-word-bg: #263244;
+  --hidden-word-active: #334155;
+
+  --focus-bg: #2e2412;
+  --focus-ring: #b45309;
+  --focus-badge: #d97706;
+
+  --heading-kicker: #64748b;
+  --heading-title: #f8fafc;
+}
+
+html[data-theme="scroll"] {
+  color-scheme: light;
+  --bg-page: #dfcca8;
+  --bg-surface: #f5ead4;
+  --bg-reader: #f1e3c6;
+  --bg-subtle: #e7d6b5;
+  --bg-subtle-hover: #dcc79e;
+  --border-line: #dfd0b1;
+  --border-strong: #cdb78e;
+
+  --text-primary: #3b2614;
+  --text-body: #462e1a;
+  --text-muted: #7a5c3e;
+  --text-faint: #9a7d5c;
+
+  /* Classic manuscript rubric crimson + warm parchment gold highlight */
+  --accent-main: #8f2d22;
+  --accent-soft: #ead8b3;
+  --accent-ring: #c49a5c;
+
+  --btn-bg: #4b311b;
+  --btn-hover: #3a2412;
+  --btn-text: #faf2e1;
+
+  --hidden-word-bg: #dcc7a1;
+  --hidden-word-active: #cfb588;
+
+  --focus-bg: #e7d1a4;
+  --focus-ring: #b8843b;
+  --focus-badge: #9a6324;
+
+  --heading-kicker: #8f2d22;
+  --heading-title: #3b2614;
+}
+
+/* Subtle antique parchment grain & warm vignette for Ancient Scroll theme */
+html[data-theme="scroll"] .reader-surface {
+  background-color: var(--bg-reader);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 250, 238, 0.45) 0%, transparent 65%),
+    radial-gradient(ellipse at 50% 100%, rgba(161, 121, 68, 0.14) 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+html[data-theme="scroll"] .font-serif {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
 }
 
 @keyframes fadeIn {
@@ -48,5 +196,7 @@
 
 body {
   overflow: hidden;
-  background-color: #f8fafc;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }

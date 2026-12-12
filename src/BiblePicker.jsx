@@ -109,24 +109,24 @@ export function BiblePicker({
   const totalFiltered = filteredBooks.ot.length + filteredBooks.nt.length;
 
   return (
-    <div className="flex flex-col h-[100dvh] w-full max-w-2xl mx-auto bg-white shadow-2xl animate-fade-in">
+    <div className="flex flex-col h-[100dvh] w-full max-w-2xl mx-auto bg-surface shadow-2xl animate-fade-in">
       {/* Header */}
-      <div className="shrink-0 flex items-center justify-between px-4 py-3.5 border-b border-slate-100 bg-white">
+      <div className="shrink-0 flex items-center justify-between px-4 py-3.5 border-b border-line bg-surface">
         <button
           type="button"
           onClick={onClose}
-          className="text-slate-400 hover:text-slate-800 font-semibold text-sm flex items-center gap-1.5 px-2 py-1 rounded-lg transition-colors"
+          className="text-ink-muted hover:text-ink font-semibold text-sm flex items-center gap-1.5 px-2 py-1 rounded-lg transition-colors"
         >
           <i className="fa-solid fa-xmark text-base"></i>
           <span>Close</span>
         </button>
 
-        <h1 className="text-slate-800 font-bold text-sm tracking-tight">
+        <h1 className="text-ink font-bold text-sm tracking-tight">
           Choose Passage
         </h1>
 
         {/* Version Switcher */}
-        <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200/70">
+        <div className="inline-flex bg-subtle p-0.5 rounded-lg border border-line-strong/70">
           {SUPPORTED_VERSIONS.map(v => (
             <button
               key={v.id}
@@ -134,8 +134,8 @@ export function BiblePicker({
               onClick={() => onVersionChange(v.id)}
               className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all
                 ${version === v.id
-                  ? 'bg-white text-slate-800 shadow-xs'
-                  : 'text-slate-400 hover:text-slate-600'}`}
+                  ? 'bg-surface text-ink shadow-xs'
+                  : 'text-ink-faint hover:text-ink-muted'}`}
             >
               {v.label}
             </button>
@@ -144,14 +144,14 @@ export function BiblePicker({
       </div>
 
       {/* 3-Step Breadcrumb Tabs */}
-      <div className="shrink-0 grid grid-cols-3 border-b border-slate-100 bg-slate-50/70 px-3 py-2 gap-1.5">
+      <div className="shrink-0 grid grid-cols-3 border-b border-line bg-reader px-3 py-2 gap-1.5">
         <button
           type="button"
           onClick={() => setStep('book')}
           className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold transition-all truncate
             ${step === 'book'
-              ? 'bg-slate-800 text-white shadow-sm'
-              : 'bg-white text-slate-600 border border-slate-200/80 hover:border-slate-300'}`}
+              ? 'bg-btn text-btn-text shadow-sm'
+              : 'bg-surface text-ink-body border border-line-strong/80 hover:border-ink-faint'}`}
         >
           <span className="opacity-60 text-[10px]">1</span>
           <span className="truncate">{pickedBook ? pickedBook.name : 'Book'}</span>
@@ -163,8 +163,8 @@ export function BiblePicker({
           disabled={!pickedBook}
           className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold transition-all
             ${step === 'chapter'
-              ? 'bg-slate-800 text-white shadow-sm'
-              : 'bg-white text-slate-600 border border-slate-200/80 hover:border-slate-300 disabled:opacity-40'}`}
+              ? 'bg-btn text-btn-text shadow-sm'
+              : 'bg-surface text-ink-body border border-line-strong/80 hover:border-ink-faint disabled:opacity-40'}`}
         >
           <span className="opacity-60 text-[10px]">2</span>
           <span>Ch. {safePickedChapter}</span>
@@ -181,8 +181,8 @@ export function BiblePicker({
           disabled={!pickedBook}
           className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold transition-all
             ${step === 'verse'
-              ? 'bg-slate-800 text-white shadow-sm'
-              : 'bg-white text-slate-600 border border-slate-200/80 hover:border-slate-300 disabled:opacity-40'}`}
+              ? 'bg-btn text-btn-text shadow-sm'
+              : 'bg-surface text-ink-body border border-line-strong/80 hover:border-ink-faint disabled:opacity-40'}`}
         >
           <span className="opacity-60 text-[10px]">3</span>
           <span>Verse</span>
@@ -190,27 +190,27 @@ export function BiblePicker({
       </div>
 
       {/* Step Content */}
-      <div className="flex-1 overflow-y-auto bg-slate-50">
+      <div className="flex-1 overflow-y-auto bg-reader reader-surface">
         {/* STEP 1: BOOKS */}
         {step === 'book' && (
           <div className="p-4 space-y-4">
             {/* Search & Testament Filter */}
-            <div className="space-y-2.5 sticky top-0 bg-slate-50/95 backdrop-blur-xs pt-0.5 pb-2 z-10">
+            <div className="space-y-2.5 sticky top-0 bg-reader/95 backdrop-blur-xs pt-0.5 pb-2 z-10">
               <div className="relative">
-                <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint text-xs"></i>
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   placeholder="Search book (e.g. Psalms, Juan, Jean)..."
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-9 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-400 transition-all shadow-2xs"
+                  className="w-full bg-surface border border-line-strong rounded-xl pl-9 pr-9 py-2.5 text-sm text-ink placeholder-ink-faint focus:outline-none focus:ring-2 focus:ring-accent-ring/50 focus:border-accent transition-all shadow-2xs"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint hover:text-ink-muted p-1"
                   >
                     <i className="fa-solid fa-circle-xmark text-sm"></i>
                   </button>
@@ -229,8 +229,8 @@ export function BiblePicker({
                     onClick={() => setTestamentFilter(tab.id)}
                     className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold transition-all
                       ${testamentFilter === tab.id
-                        ? 'bg-slate-800 text-white shadow-xs'
-                        : 'bg-white text-slate-500 border border-slate-200/80 hover:text-slate-800'}`}
+                        ? 'bg-btn text-btn-text shadow-xs'
+                        : 'bg-surface text-ink-muted border border-line-strong/80 hover:text-ink'}`}
                   >
                     {tab.label}
                   </button>
@@ -239,18 +239,18 @@ export function BiblePicker({
             </div>
 
             {!books ? (
-              <div className="flex items-center justify-center py-16 text-slate-400 text-sm gap-2">
+              <div className="flex items-center justify-center py-16 text-ink-faint text-sm gap-2">
                 <i className="fa-solid fa-spinner fa-spin"></i> Loading books...
               </div>
             ) : totalFiltered === 0 ? (
-              <div className="text-center py-12 text-slate-400 text-sm">
+              <div className="text-center py-12 text-ink-faint text-sm">
                 No books found for “{searchQuery}”.
               </div>
             ) : (
               <div className="space-y-5 pb-4">
                 {filteredBooks.ot.length > 0 && (
                   <div className="space-y-2">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-ink-faint px-1">
                       Old Testament
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -263,11 +263,11 @@ export function BiblePicker({
                             onClick={() => handleBookClick(b)}
                             className={`flex items-center justify-between text-left px-3.5 py-2.5 rounded-xl border transition-all active:scale-[0.98]
                               ${isActive
-                                ? 'bg-blue-50 border-blue-300 text-blue-800 font-bold shadow-2xs'
-                                : 'bg-white border-slate-200/80 text-slate-700 hover:border-slate-400 hover:bg-white font-medium'}`}
+                                ? 'bg-accent-soft border-accent-ring text-accent font-bold shadow-2xs'
+                                : 'bg-surface border-line-strong/80 text-ink-body hover:border-ink-faint font-medium'}`}
                           >
                             <span className="text-sm truncate pr-2">{b.name}</span>
-                            <span className={`text-[10px] shrink-0 font-semibold ${isActive ? 'text-blue-500' : 'text-slate-400'}`}>
+                            <span className={`text-[10px] shrink-0 font-semibold ${isActive ? 'text-accent' : 'text-ink-faint'}`}>
                               {b.chapters}
                             </span>
                           </button>
@@ -279,7 +279,7 @@ export function BiblePicker({
 
                 {filteredBooks.nt.length > 0 && (
                   <div className="space-y-2">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-ink-faint px-1">
                       New Testament
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -292,11 +292,11 @@ export function BiblePicker({
                             onClick={() => handleBookClick(b)}
                             className={`flex items-center justify-between text-left px-3.5 py-2.5 rounded-xl border transition-all active:scale-[0.98]
                               ${isActive
-                                ? 'bg-blue-50 border-blue-300 text-blue-800 font-bold shadow-2xs'
-                                : 'bg-white border-slate-200/80 text-slate-700 hover:border-slate-400 hover:bg-white font-medium'}`}
+                                ? 'bg-accent-soft border-accent-ring text-accent font-bold shadow-2xs'
+                                : 'bg-surface border-line-strong/80 text-ink-body hover:border-ink-faint font-medium'}`}
                           >
                             <span className="text-sm truncate pr-2">{b.name}</span>
-                            <span className={`text-[10px] shrink-0 font-semibold ${isActive ? 'text-blue-500' : 'text-slate-400'}`}>
+                            <span className={`text-[10px] shrink-0 font-semibold ${isActive ? 'text-accent' : 'text-ink-faint'}`}>
                               {b.chapters}
                             </span>
                           </button>
@@ -315,13 +315,13 @@ export function BiblePicker({
           <div className="p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold text-slate-800">{pickedBook.name}</h2>
-                <p className="text-xs text-slate-400">Select a chapter ({pickedBook.chapters} total)</p>
+                <h2 className="text-lg font-bold text-ink">{pickedBook.name}</h2>
+                <p className="text-xs text-ink-muted">Select a chapter ({pickedBook.chapters} total)</p>
               </div>
               <button
                 type="button"
                 onClick={() => setStep('book')}
-                className="text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 px-3 py-1.5 rounded-lg"
+                className="text-xs font-semibold text-accent bg-accent-soft hover:opacity-85 px-3 py-1.5 rounded-lg transition-opacity"
               >
                 Change Book
               </button>
@@ -338,8 +338,8 @@ export function BiblePicker({
                     onClick={() => handleChapterClick(chNum)}
                     className={`aspect-square flex items-center justify-center rounded-xl text-sm font-bold border transition-all active:scale-95
                       ${isCurrent
-                        ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
-                        : 'bg-white border-slate-200/80 text-slate-700 hover:border-slate-400 hover:bg-slate-50'}`}
+                        ? 'bg-accent border-accent text-white shadow-sm'
+                        : 'bg-surface border-line-strong/80 text-ink-body hover:border-ink-faint hover:bg-subtle'}`}
                   >
                     {chNum}
                   </button>
@@ -354,17 +354,17 @@ export function BiblePicker({
           <div className="p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-lg font-bold text-slate-800">
+                <h2 className="text-lg font-bold text-ink">
                   {pickedBook.name} {safePickedChapter}
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-ink-muted">
                   Jump to a specific verse or start from the beginning
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => handleVerseClick(1)}
-                className="shrink-0 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all active:scale-95 flex items-center gap-1.5 shadow-sm"
+                className="shrink-0 bg-btn hover:bg-btn-hover text-btn-text text-xs font-bold px-3.5 py-2 rounded-xl transition-all active:scale-95 flex items-center gap-1.5 shadow-sm"
               >
                 <i className="fa-solid fa-book-open text-[11px]"></i>
                 Read Chapter
@@ -372,11 +372,11 @@ export function BiblePicker({
             </div>
 
             {loadingVerses ? (
-              <div className="flex items-center justify-center py-16 text-slate-400 text-sm gap-2">
+              <div className="flex items-center justify-center py-16 text-ink-faint text-sm gap-2">
                 <i className="fa-solid fa-spinner fa-spin"></i> Loading verses...
               </div>
             ) : verseError ? (
-              <div className="bg-red-50 text-red-600 p-4 rounded-xl text-xs font-medium flex items-center gap-2">
+              <div className="bg-red-500/10 text-red-500 border border-red-500/30 p-4 rounded-xl text-xs font-medium flex items-center gap-2">
                 <i className="fa-solid fa-circle-exclamation"></i>
                 {verseError}
               </div>
@@ -394,8 +394,8 @@ export function BiblePicker({
                       onClick={() => handleVerseClick(vNum)}
                       className={`aspect-square flex items-center justify-center rounded-xl text-sm font-bold border transition-all active:scale-95
                         ${isCurrent
-                          ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
-                          : 'bg-white border-slate-200/80 text-slate-700 hover:border-slate-400 hover:bg-slate-50'}`}
+                          ? 'bg-accent border-accent text-white shadow-sm'
+                          : 'bg-surface border-line-strong/80 text-ink-body hover:border-ink-faint hover:bg-subtle'}`}
                     >
                       {vNum}
                     </button>

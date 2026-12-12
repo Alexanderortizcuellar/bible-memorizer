@@ -18,7 +18,10 @@ export function BibleReader({
   onPrevChapter,
   onNextChapter,
   onOpenPicker,
-  onMemorize
+  onOpenSettings,
+  onMemorize,
+  fontSizeClass,
+  showHeadings
 }) {
   const [selectedSet, setSelectedSet] = useState(() => new Set());
   const [highlightedVerse, setHighlightedVerse] = useState(null);
@@ -121,57 +124,70 @@ export function BibleReader({
   const selectionLabel = formatVerseSelection(selectedNums);
 
   return (
-    <div className="flex flex-col h-[100dvh] w-full max-w-2xl mx-auto bg-white shadow-2xl animate-fade-in">
+    <div className="flex flex-col h-[100dvh] w-full max-w-2xl mx-auto bg-surface shadow-2xl animate-fade-in">
       {/* Top Header */}
-      <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-white z-10 gap-2">
+      <div className="shrink-0 flex items-center justify-between px-3 sm:px-4 py-3 border-b border-line bg-surface z-10 gap-2">
         <button
           type="button"
           onClick={onOpenPicker}
-          className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200/80 text-slate-800 font-bold text-sm px-3.5 py-2 rounded-full transition-all active:scale-95 max-w-[65%]"
+          className="flex items-center gap-1.5 sm:gap-2 bg-subtle hover:bg-subtle-hover text-ink font-bold text-xs sm:text-sm px-3 sm:px-3.5 py-2 rounded-full transition-all active:scale-95 min-w-0"
         >
-          <i className="fa-solid fa-book-bible text-slate-500 text-xs shrink-0"></i>
+          <i className="fa-solid fa-book-bible text-ink-muted text-xs shrink-0"></i>
           <span className="truncate">{bookName || 'Bible'} {chapter}</span>
-          <i className="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+          <i className="fa-solid fa-chevron-down text-[10px] text-ink-faint shrink-0"></i>
         </button>
 
-        {/* Version Switcher */}
-        <div className="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200/70 shrink-0">
-          {SUPPORTED_VERSIONS.map(v => (
-            <button
-              key={v.id}
-              type="button"
-              onClick={() => onVersionChange(v.id)}
-              className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all
-                ${version === v.id
-                  ? 'bg-white text-slate-800 shadow-xs'
-                  : 'text-slate-400 hover:text-slate-600'}`}
-            >
-              {v.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Version Switcher */}
+          <div className="inline-flex bg-subtle p-0.5 rounded-lg border border-line-strong/70">
+            {SUPPORTED_VERSIONS.map(v => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => onVersionChange(v.id)}
+                className={`px-1.5 sm:px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all
+                  ${version === v.id
+                    ? 'bg-surface text-ink shadow-xs'
+                    : 'text-ink-faint hover:text-ink-muted'}`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Settings Gear Button */}
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Open settings"
+            title="Theme & Reading Settings"
+            className="w-8 h-8 rounded-full bg-subtle hover:bg-subtle-hover text-ink-muted hover:text-ink flex items-center justify-center transition-all active:scale-95"
+          >
+            <i className="fa-solid fa-gear text-xs sm:text-sm"></i>
+          </button>
         </div>
       </div>
 
       {/* Main Scrollable Bible Text */}
       <div
         ref={scrollContainerRef}
-        className="flex-1 overflow-y-auto bg-slate-50/70 px-5 sm:px-9 py-6"
+        className="flex-1 overflow-y-auto bg-reader reader-surface px-5 sm:px-9 py-6"
       >
         {loading ? (
-          <div className="flex flex-col items-center justify-center h-full gap-3 text-slate-400 py-20">
+          <div className="flex flex-col items-center justify-center h-full gap-3 text-ink-faint py-20">
             <i className="fa-solid fa-spinner fa-spin text-xl"></i>
             <span className="text-sm font-medium">Loading {bookName} {chapter}...</span>
           </div>
         ) : error ? (
           <div className="flex flex-col items-center justify-center h-full gap-4 py-20 text-center">
-            <div className="bg-red-50 text-red-600 px-4 py-3 rounded-xl text-sm font-medium max-w-sm flex items-center gap-2">
+            <div className="bg-red-500/10 text-red-500 border border-red-500/30 px-4 py-3 rounded-xl text-sm font-medium max-w-sm flex items-center gap-2">
               <i className="fa-solid fa-circle-exclamation"></i>
               <span>{error}</span>
             </div>
             <button
               type="button"
               onClick={onRetry}
-              className="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all active:scale-95"
+              className="bg-btn hover:bg-btn-hover text-btn-text text-xs font-bold px-4 py-2.5 rounded-xl transition-all active:scale-95"
             >
               Try Again
             </button>
@@ -179,26 +195,26 @@ export function BibleReader({
         ) : (
           <div className="max-w-prose mx-auto pb-8">
             {/* Chapter Heading */}
-            <div className="mb-6 pb-4 border-b border-slate-200/70 flex items-baseline justify-between gap-2">
+            <div className="mb-6 pb-4 border-b border-line-strong/70 flex items-baseline justify-between gap-2">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-serif font-bold text-slate-800 tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-serif font-bold text-ink tracking-tight">
                   {bookName} {chapter}
                 </h1>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-ink-faint mt-1">
                   Tap any verse to select and memorize
                 </p>
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 bg-white border border-slate-200/80 px-2 py-0.5 rounded-md">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted bg-surface border border-line-strong/80 px-2 py-0.5 rounded-md">
                 {version}
               </span>
             </div>
 
             {/* Verses List */}
-            <div className="space-y-1.5 font-serif text-lg sm:text-[21px] leading-[1.8] text-slate-700">
+            <div className={`space-y-1.5 font-serif text-ink-body ${fontSizeClass}`}>
               {verses.map((v, idx) => {
                 const isSelected = selectedSet.has(v.verseNum);
                 const isFocused = highlightedVerse === v.verseNum && !isSelected;
-                const hasHeadings = v.headings && v.headings.length > 0;
+                const hasHeadings = showHeadings && v.headings && v.headings.length > 0;
 
                 return (
                   <div key={v.verseNum}>
@@ -209,8 +225,8 @@ export function BibleReader({
                             key={hIdx}
                             className={
                               v.headings.length > 1 && hIdx === 0
-                                ? 'font-sans text-[11px] font-bold uppercase tracking-widest text-slate-400'
-                                : 'font-sans text-sm sm:text-base font-bold text-slate-800 tracking-tight'
+                                ? 'font-sans text-[11px] font-bold uppercase tracking-widest text-heading-kicker'
+                                : 'font-sans text-sm sm:text-base font-bold text-heading-title tracking-tight'
                             }
                           >
                             {heading}
@@ -232,22 +248,22 @@ export function BibleReader({
                       }}
                       className={`rounded-xl px-2.5 py-1.5 -mx-2.5 cursor-pointer transition-all select-none
                         ${isSelected
-                          ? 'bg-blue-50/95 ring-1 ring-blue-300/80 text-slate-900'
+                          ? 'bg-accent-soft ring-1 ring-accent-ring/80 text-ink'
                           : isFocused
-                            ? 'bg-amber-50/95 ring-1 ring-amber-300/80 text-slate-900'
-                            : 'hover:bg-white/90'}`}
+                            ? 'bg-focus-bg ring-1 ring-focus-ring/80 text-ink'
+                            : 'hover:bg-surface/65'}`}
                     >
                       <span
                         className={`inline-flex items-center justify-center font-sans font-bold text-[11px] mr-2 align-super min-w-[1.25rem] px-1 py-0.5 rounded-md transition-colors
                           ${isSelected
-                            ? 'bg-blue-600 text-white'
+                            ? 'bg-accent text-white'
                             : isFocused
-                              ? 'bg-amber-400 text-white'
-                              : 'text-blue-500/90'}`}
+                              ? 'bg-focus-badge text-white'
+                              : 'text-accent'}`}
                       >
                         {v.verseNum}
                       </span>
-                      <span className={isSelected ? 'underline decoration-blue-300 decoration-2 underline-offset-4' : ''}>
+                      <span className={isSelected ? 'underline decoration-accent-ring decoration-2 underline-offset-4' : ''}>
                         {v.text}
                       </span>
                     </div>
@@ -257,12 +273,12 @@ export function BibleReader({
             </div>
 
             {/* End-of-chapter Navigation */}
-            <div className="mt-10 pt-5 border-t border-slate-200/70 flex items-center justify-between gap-3">
+            <div className="mt-10 pt-5 border-t border-line-strong/70 flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={onPrevChapter}
                 disabled={!hasPrevChapter}
-                className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-slate-800 disabled:opacity-30 bg-white border border-slate-200/80 px-4 py-2.5 rounded-xl transition-all active:scale-95 shadow-2xs"
+                className="flex items-center gap-2 text-xs font-bold text-ink-muted hover:text-ink disabled:opacity-30 bg-surface border border-line-strong/80 px-4 py-2.5 rounded-xl transition-all active:scale-95 shadow-2xs"
               >
                 <i className="fa-solid fa-arrow-left"></i>
                 Previous Chapter
@@ -271,7 +287,7 @@ export function BibleReader({
                 type="button"
                 onClick={onNextChapter}
                 disabled={!hasNextChapter}
-                className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-slate-800 disabled:opacity-30 bg-white border border-slate-200/80 px-4 py-2.5 rounded-xl transition-all active:scale-95 shadow-2xs"
+                className="flex items-center gap-2 text-xs font-bold text-ink-muted hover:text-ink disabled:opacity-30 bg-surface border border-line-strong/80 px-4 py-2.5 rounded-xl transition-all active:scale-95 shadow-2xs"
               >
                 Next Chapter
                 <i className="fa-solid fa-arrow-right"></i>
@@ -282,7 +298,7 @@ export function BibleReader({
       </div>
 
       {/* Bottom Bar: Selection Memorize Bar OR Quick Navigation Bar */}
-      <div className="shrink-0 bg-white border-t border-slate-100 px-4 py-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.03)] z-10">
+      <div className="shrink-0 bg-surface border-t border-line px-4 py-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.04)] z-10">
         {selectedVersesList.length > 0 ? (
           <div className="flex items-center justify-between gap-2 animate-fade-in">
             <div className="min-w-0 flex items-center gap-2">
@@ -290,15 +306,15 @@ export function BibleReader({
                 type="button"
                 onClick={() => setSelectedSet(new Set())}
                 aria-label="Clear selected verses"
-                className="w-8 h-8 shrink-0 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors"
+                className="w-8 h-8 shrink-0 rounded-full bg-subtle hover:bg-subtle-hover text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
               >
                 <i className="fa-solid fa-xmark text-sm"></i>
               </button>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-800 truncate">
+                <div className="text-xs font-bold text-ink truncate">
                   {bookName} {chapter}:{selectionLabel}
                 </div>
-                <div className="text-[10px] text-slate-400 font-medium">
+                <div className="text-[10px] text-ink-faint font-medium">
                   {selectedVersesList.length} {selectedVersesList.length === 1 ? 'verse' : 'verses'} selected
                 </div>
               </div>
@@ -310,7 +326,7 @@ export function BibleReader({
                   type="button"
                   onClick={fillSelectionRange}
                   title="Select all verses between first and last selected"
-                  className="text-[11px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 py-2 rounded-xl transition-colors active:scale-95"
+                  className="text-[11px] font-bold text-accent bg-accent-soft hover:opacity-85 px-2.5 py-2 rounded-xl transition-opacity active:scale-95"
                 >
                   Fill {selectedNums[0]}–{selectedNums[selectedNums.length - 1]}
                 </button>
@@ -318,7 +334,7 @@ export function BibleReader({
               <button
                 type="button"
                 onClick={handleMemorizeClick}
-                className="bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-full transition-all shadow-md active:scale-95 flex items-center gap-2"
+                className="bg-btn hover:bg-btn-hover text-btn-text font-semibold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-full transition-all shadow-md active:scale-95 flex items-center gap-2"
               >
                 <i className="fa-solid fa-graduation-cap"></i>
                 <span>Memorize</span>
@@ -332,7 +348,7 @@ export function BibleReader({
               onClick={onPrevChapter}
               disabled={!hasPrevChapter}
               aria-label="Previous chapter"
-              className="text-slate-500 hover:text-slate-800 disabled:opacity-30 font-semibold text-xs flex items-center gap-1.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition-all active:scale-95"
+              className="text-ink-muted hover:text-ink disabled:opacity-30 font-semibold text-xs flex items-center gap-1.5 px-3 py-2 rounded-xl hover:bg-subtle transition-all active:scale-95"
             >
               <i className="fa-solid fa-chevron-left"></i>
               <span>Prev</span>
@@ -341,9 +357,9 @@ export function BibleReader({
             <button
               type="button"
               onClick={onOpenPicker}
-              className="text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/70 font-bold text-xs px-4 py-2 rounded-full transition-all active:scale-95 flex items-center gap-2"
+              className="text-ink-body hover:text-ink bg-subtle hover:bg-subtle-hover font-bold text-xs px-4 py-2 rounded-full transition-all active:scale-95 flex items-center gap-2"
             >
-              <i className="fa-solid fa-list-ul text-[11px] text-slate-400"></i>
+              <i className="fa-solid fa-list-ul text-[11px] text-ink-faint"></i>
               <span>Browse Books</span>
             </button>
 
@@ -352,7 +368,7 @@ export function BibleReader({
               onClick={onNextChapter}
               disabled={!hasNextChapter}
               aria-label="Next chapter"
-              className="text-slate-500 hover:text-slate-800 disabled:opacity-30 font-semibold text-xs flex items-center gap-1.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition-all active:scale-95"
+              className="text-ink-muted hover:text-ink disabled:opacity-30 font-semibold text-xs flex items-center gap-1.5 px-3 py-2 rounded-xl hover:bg-subtle transition-all active:scale-95"
             >
               <span>Next</span>
               <i className="fa-solid fa-chevron-right"></i>
